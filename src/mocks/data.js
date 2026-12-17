@@ -5,6 +5,7 @@
 
 /**
  * Nasabah contoh. `no_hp` null = belum aktivasi (akun IB belum ada).
+ * `kode_aktivasi` = kode dari teller, hanya diperiksa di skenario `?mock=kode-wajib`.
  * Nomor rekening dibuat di `dataRekening()`: `110{id 2 digit}{nis}`, mis. 1100125039.
  */
 export const AKUN_CONTOH = [
@@ -17,6 +18,7 @@ export const AKUN_CONTOH = [
     nama_panggilan: 'Andi',
     kelas: 'X PPLG 2',
     jenis_nasabah: 'siswa',
+    kode_aktivasi: 'ABCD2345',
     no_hp: null,
     password: null,
     profil: null,
@@ -86,6 +88,7 @@ export const AKUN_CONTOH = [
     nama_panggilan: 'Bu Dewi',
     kelas: null,
     jenis_nasabah: 'guru',
+    kode_aktivasi: 'WXYZ6789',
     no_hp: null,
     password: null,
     profil: null,

@@ -5,6 +5,7 @@
  * dengan API asli.
  *
  * Skenario uji tampilan: tambahkan `?mock=error|lambat|kosong` di URL (`?mock=normal` untuk kembali).
+ * `?mock=kode-wajib` meniru server dengan `IB_KODE_AKTIVASI_WAJIB=true` (bawaan: false).
  */
 import { delay, http, HttpResponse } from 'msw'
 import {
@@ -318,10 +319,16 @@ export const handlers = [
       .trim()
       .toUpperCase()
     const noRek = String(b.no_rekening || '').replace(/[\s.-]/g, '')
-    if (!identitas || !noRek) {
+    const kodeWajib = skenario() === 'kode-wajib'
+    const kode = String(b.kode_aktivasi || '')
+      .replace(/[\s-]/g, '')
+      .toUpperCase()
+    if (!identitas || !noRek || (kodeWajib && !kode)) {
       const errors = {}
       if (!identitas) errors.identitas = ['NISN/No. nasabah wajib diisi.']
       if (!noRek) errors.no_rekening = ['Nomor rekening wajib diisi.']
+      if (kodeWajib && !kode)
+        errors.kode_aktivasi = ['Kode aktivasi wajib diisi. Minta kode ke teller Bank Mini.']
       return validasi(errors)
     }
     const db = bacaDb()
@@ -332,9 +339,13 @@ export const handlers = [
     const akun = AKUN_CONTOH.find((a) =>
       a.jenis_nasabah === 'siswa' ? a.nisn === identitas : a.nomor === nomor,
     )
-    const cocok = akun && dataRekening(akun).some((rek) => rek.no_rekening === noRek)
-    if (!cocok) {
-      const pesan = 'NISN/No. nasabah atau nomor rekening tidak cocok.'
+    const rekeningCocok = akun && dataRekening(akun).some((rek) => rek.no_rekening === noRek)
+    // Akun aktif tidak lagi punya kode: identitas + rekening cukup untuk jawaban 409.
+    const kodeCocok = !kodeWajib || (akun && (db.akun[akun.nis] || akun.kode_aktivasi === kode))
+    if (!rekeningCocok || !kodeCocok) {
+      const pesan = kodeWajib
+        ? 'Data aktivasi tidak cocok. Periksa NISN/No. nasabah, nomor rekening, dan kode aktivasi.'
+        : 'NISN/No. nasabah atau nomor rekening tidak cocok.'
       return json(
         { message: pesan, errors: { identitas: [pesan] }, sisa_percobaan: r.catatGagal() },
         422,

@@ -8,12 +8,14 @@ Alur nasabah:
 ```
 Aktivasi 1 ──► Aktivasi 2 ─────────────────────────► Login ──► Beranda (saldo) ──► Mutasi
 (NISN / No. nasabah  (data pribadi, No. HP,           (No. HP +
- + nomor rekening)    password; sekali)                password)
+ + nomor rekening     password; sekali)                password)
+ + kode dari teller)
 ```
 
 - Akun tidak dibuat teller. Nasabah mengaktivasi sendiri di `/aktivasi`, lalu masuk dengan **No. HP** yang didaftarkan (bukan NIS).
 - Aktivasi tidak otomatis login. Setelah berhasil, halaman masuk terbuka dengan No. HP sudah terisi.
-- Lupa password atau ganti nomor (tanpa akses akun): teller menekan **Reset akun IB**, lalu nasabah aktivasi ulang. No. HP dan password bisa diganti sendiri di menu **Profil**.
+- Lupa password atau ganti nomor (tanpa akses akun): teller menekan **Reset akun IB**, lalu nasabah meminta kode aktivasi baru dan aktivasi ulang. No. HP dan password bisa diganti sendiri di menu **Profil**.
+- Kode aktivasi (8 karakter, `XXXX-XXXX`) dibagikan teller. Wajib atau tidaknya ditentukan server lewat `IB_KODE_AKTIVASI_WAJIB`, jadi kolomnya boleh dikosongkan di frontend; pesan `errors.kode_aktivasi` dari server tampil di bawah kolom.
 
 Tahap ini hanya untuk melihat data. Belum ada transfer atau pembayaran.
 
@@ -51,14 +53,14 @@ npm run dev                        # http://localhost:5173 (Mock API aktif)
 
 Dipakai saat `VITE_USE_MOCK=true`. Setiap nasabah punya 3 rekening (Tabungan Reguler, Tabungan Berjangka, Deposito) dan sekitar 200 mutasi contoh yang dibuat relatif terhadap tanggal hari ini.
 
-| Nasabah | Login (No. HP / password) | Aktivasi (identitas + rekening) |
-| --- | --- | --- |
-| Andi Pratama (siswa) | belum aktivasi | NISN `0090025039` + rekening `1100125039` |
-| Dewi Kartika (guru) | belum aktivasi | No. nasabah `NSB-000004` (atau `4`) + rekening `1100419004` |
-| Siti Nurhaliza (siswa) | `081234567891` / `Provita2026` | sudah aktivasi (409) |
-| Rizky Ramadhan (siswa) | `081234567890` / `Provita2026` | sudah aktivasi (409) |
+| Nasabah | Login (No. HP / password) | Aktivasi (identitas + rekening) | Kode aktivasi |
+| --- | --- | --- | --- |
+| Andi Pratama (siswa) | belum aktivasi | NISN `0090025039` + rekening `1100125039` | `ABCD-2345` |
+| Dewi Kartika (guru) | belum aktivasi | No. nasabah `NSB-000004` (atau `4`) + rekening `1100419004` | `WXYZ-6789` |
+| Siti Nurhaliza (siswa) | `081234567891` / `Provita2026` | sudah aktivasi (409) | – |
+| Rizky Ramadhan (siswa) | `081234567890` / `Provita2026` | sudah aktivasi (409) | – |
 
-Untuk menguji tampilan error, loading, atau kosong, tambahkan `?mock=error`, `?mock=lambat`, atau `?mock=kosong` ke URL. Pilihan ini tersimpan selama sesi; `?mock=normal` mengembalikannya. Status mock (akun hasil aktivasi, password atau No. HP yang diganti) disimpan di `sessionStorage` dan direset saat logout.
+Untuk menguji tampilan error, loading, atau kosong, tambahkan `?mock=error`, `?mock=lambat`, atau `?mock=kosong` ke URL. Pilihan ini tersimpan selama sesi; `?mock=normal` mengembalikannya. Secara bawaan mock mengabaikan kode aktivasi (saklar server `false`); buka `/aktivasi?mock=kode-wajib` untuk meniru `IB_KODE_AKTIVASI_WAJIB=true`. Status mock (akun hasil aktivasi, password atau No. HP yang diganti) disimpan di `sessionStorage` dan direset saat logout.
 
 ## Memakai API Laravel (provita-web)
 
@@ -82,6 +84,7 @@ npm run dev:api                     # http://localhost:5173
 ```dotenv
 SANCTUM_STATEFUL_DOMAINS=localhost:5173,localhost:8000,127.0.0.1:8000,localhost,127.0.0.1
 IB_URL=http://localhost:5173
+IB_KODE_AKTIVASI_WAJIB=false   # true = kode dari teller wajib saat aktivasi
 ```
 
 Akun IB dibuat nasabah sendiri lewat aktivasi (NISN untuk siswa, No. nasabah untuk guru/karyawan/lembaga, ditambah salah satu nomor rekening). Dengan `APP_ENV=local`, `IbNasabahSeeder` membuat nasabah contoh: NIS 25039 belum aktivasi (NISN `0090025039` + rekening `25039`), serta akun aktif `081234567891` dan `081234567890` (password `Provita2026`). Seeder melewati NIS yang sudah dipakai nasabah lain. Untuk mengulang aktivasi, pakai tombol **Reset akun IB** di halaman detail nasabah pada panel.
@@ -101,6 +104,7 @@ Endpoint nasabah dipanggil di `${VITE_API_URL}${VITE_API_PREFIX}/nasabah/...`, s
 
 - `ib.<domain>` dan `api.<domain>` berada di domain induk yang sama.
 - Di Laravel: `SANCTUM_STATEFUL_DOMAINS=ib.<domain>`, `IB_URL=https://ib.<domain>`, `IB_SESSION_DOMAIN=.<domain>`.
+- Deploy versi ini sebelum `IB_KODE_AKTIVASI_WAJIB=true` dinyalakan di Laravel. Versi lama tidak punya kolom kode, sehingga nasabah tidak bisa aktivasi.
 - Bila origin tidak terdaftar sebagai stateful, API menjawab `419` saat aktivasi dan login. Frontend menampilkan "Tidak dapat membuat sesi…" (bukan "No. HP atau password salah").
 - Aktivasi langkah 2 harus dikirim dalam sesi (cookie) yang sama dengan langkah 1, maksimal 15 menit. Bila kedaluwarsa, API menjawab `403 VERIFIKASI_DIPERLUKAN` dan frontend kembali ke langkah 1.
 
@@ -147,6 +151,7 @@ Aturan modul:
 
 - Sesi hanya memakai cookie HttpOnly Sanctum. Password, token, dan data rekening tidak disimpan di `localStorage`; satu-satunya isi `localStorage` adalah preferensi tampilan "sembunyikan saldo".
 - Status login diambil dari `GET /nasabah/me` setiap kali aplikasi dibuka.
+- Kode aktivasi hanya ada di memori form langkah 1: tidak dicatat di log dan tidak disimpan di `sessionStorage`, `localStorage`, atau URL.
 - Draf form aktivasi disimpan di `sessionStorage` tanpa password, dan dihapus setelah aktivasi berhasil.
 - Guard di frontend hanya untuk kenyamanan. Pembatasan yang sebenarnya **wajib** ditegakkan API.
 - Auto-logout terjadi setelah 10 menit tanpa aktivitas, dengan peringatan hitung mundur 60 detik sebelumnya.

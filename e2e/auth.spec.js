@@ -33,6 +33,7 @@ test.describe('Login dengan No. HP', () => {
     await page.goto('/masuk')
     await page.getByRole('button', { name: 'Lupa password atau ganti nomor?' }).click()
     await expect(page.getByRole('dialog')).toContainText('reset akun IB')
+    await expect(page.getByRole('dialog')).toContainText('kode aktivasi baru')
     await page.getByRole('button', { name: 'Mengerti' }).click()
     await page.getByTestId('tautan-aktivasi').click()
     await expect(page).toHaveURL(/\/aktivasi$/)

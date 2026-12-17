@@ -101,6 +101,48 @@ test('guru: No. nasabah tanpa awalan diterima, wali opsional; langkah 2 tanpa ve
   await expect(page.getByTestId('bagian-wali')).toContainText('Opsional')
 })
 
+test('server mewajibkan kode: pesan di bawah kolom, kode dirapikan, tidak tersimpan', async ({
+  page,
+}) => {
+  await page.goto('/aktivasi?mock=kode-wajib')
+  await expect(page.locator('#identitas')).toBeVisible() // skenario mock sudah tersimpan
+  await verifikasi(page, AKUN.belumAktivasi)
+  await expect(page.locator('#kode_aktivasi-error')).toHaveText(
+    'Kode aktivasi wajib diisi. Minta kode ke teller Bank Mini.',
+  )
+  await expect(page.locator('#kode_aktivasi')).toBeFocused()
+  await expect(page.getByTestId('galat-verifikasi')).toBeHidden()
+
+  // Kode salah → pesan umum yang sama dengan data lain yang salah
+  await page.locator('#kode_aktivasi').fill('zzzz9999')
+  await expect(page.locator('#kode_aktivasi-error')).toBeHidden()
+  await page.getByRole('button', { name: 'Periksa data' }).click()
+  await expect(page.getByTestId('galat-verifikasi')).toContainText('Data aktivasi tidak cocok')
+  await expect(page.getByTestId('galat-verifikasi')).toContainText('Sisa percobaan: 4')
+
+  // Diketik huruf kecil, lalu disisipkan di tengah: kursor tidak melompat
+  const kode = page.locator('#kode_aktivasi')
+  await kode.fill('')
+  await kode.pressSequentially('acd2345')
+  await expect(kode).toHaveValue('ACD2-345')
+  await kode.press('Home')
+  await kode.press('ArrowRight')
+  await kode.pressSequentially('b')
+  await expect(kode).toHaveValue('ABCD-2345')
+  expect(await kode.evaluate((el) => el.selectionStart)).toBe(2)
+
+  const permintaan = page.waitForRequest('**/nasabah/aktivasi/cek')
+  await page.getByRole('button', { name: 'Periksa data' }).click()
+  expect((await permintaan).postDataJSON().kode_aktivasi).toBe('ABCD2345')
+  await expect(page.getByTestId('nama-konfirmasi')).toHaveText(AKUN.belumAktivasi.nama)
+  await page.getByTestId('lanjut-aktivasi').click()
+  await expect(page).toHaveURL(/\/aktivasi\/data$/)
+  const tersimpan = await page.evaluate(() =>
+    JSON.stringify([{ ...sessionStorage }, { ...localStorage }, history.state]),
+  )
+  expect(tersimpan).not.toMatch(/ABCD-?2345/i)
+})
+
 test('profil: ganti No. HP login', async ({ page }) => {
   await login(page, AKUN.lengkap)
   await expect(page).toHaveURL(/\/beranda$/)
