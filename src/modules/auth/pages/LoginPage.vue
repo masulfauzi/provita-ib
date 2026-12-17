@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -12,7 +12,8 @@ import FormField from '@/core/ui/forms/FormField.vue'
 import { useAuthStore } from '@/core/stores/auth'
 import { tujuanSetelahMasuk } from '@/core/router/guard'
 import { useHitungMundur } from '@/core/composables/useHitungMundur'
-import { pesanBatas, PESAN } from '@/core/http/errors'
+import { PESAN } from '@/core/http/errors'
+import { durasi } from '@/core/utils/format'
 import { schemaLogin } from '../schema'
 
 const auth = useAuthStore()
@@ -30,7 +31,17 @@ const [password, passwordAttrs] = defineField('password')
 const galat = ref('')
 const sisaPercobaan = ref(null)
 const lupaPassword = ref(false)
-const { sisa: tungguDetik, mulai: mulaiTunggu } = useHitungMundur(() => (galat.value = ''))
+const {
+  sisa: tungguDetik,
+  mulai: mulaiTunggu,
+  berhenti: batalTunggu,
+} = useHitungMundur(() => (galat.value = ''))
+// Batasnya per No. HP: nomor lain (mis. salah ketik, komputer bersama) tidak ikut menunggu.
+watch(noHp, () => {
+  if (!tungguDetik.value) return
+  batalTunggu()
+  galat.value = ''
+})
 
 const infoAlasan = computed(
   () =>
@@ -60,7 +71,7 @@ const masuk = handleSubmit(async (v) => {
       galat.value = e.fieldErrors?.no_hp || 'No. HP atau password salah.'
       sisaPercobaan.value = e.data?.sisa_percobaan ?? null
     } else if (e.tipe === 'batas') {
-      galat.value = pesanBatas(e.retryAfter)
+      galat.value = PESAN.batas
       mulaiTunggu(e.retryAfter || 60)
     } else {
       galat.value = e.message
@@ -95,7 +106,8 @@ const masuk = handleSubmit(async (v) => {
         sementara.
       </div>
       <div v-if="tungguDetik > 0" class="mt-0.5 text-body-sm font-normal">
-        Coba lagi dalam <strong class="tnum">{{ tungguDetik }}</strong> detik.
+        Coba lagi dalam <strong class="tnum">{{ durasi(tungguDetik) }}</strong
+        >.
       </div>
     </Message>
 

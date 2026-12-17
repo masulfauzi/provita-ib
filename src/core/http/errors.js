@@ -29,6 +29,8 @@ export const PESAN = {
   terlarang: 'Anda tidak memiliki akses ke data ini.',
   tidakDitemukan: 'Data tidak ditemukan.',
   validasi: 'Periksa kembali isian Anda.',
+  /** Dipakai bersama hitung mundur; tanpa hitung mundur pakai pesanBatas(). */
+  batas: 'Terlalu banyak percobaan.',
 }
 
 /** "Terlalu banyak percobaan, coba lagi dalam X menit" */

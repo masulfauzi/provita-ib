@@ -12,6 +12,9 @@ import Message from 'primevue/message'
 import FormField from './FormField.vue'
 import AturanPassword from './AturanPassword.vue'
 import { useAuthStore } from '@/core/stores/auth'
+import { useHitungMundur } from '@/core/composables/useHitungMundur'
+import { PESAN } from '@/core/http/errors'
+import { durasi } from '@/core/utils/format'
 import { galatPassword } from '@/core/utils/password'
 
 defineProps({
@@ -63,6 +66,7 @@ const [baru, baruAttrs] = defineField('password')
 const [ulang, ulangAttrs] = defineField('password_confirmation')
 
 const pesanUmum = ref('')
+const { sisa: tungguDetik, mulai: mulaiTunggu } = useHitungMundur(() => (pesanUmum.value = ''))
 
 const kirim = handleSubmit(async (nilai) => {
   pesanUmum.value = ''
@@ -74,6 +78,9 @@ const kirim = handleSubmit(async (nilai) => {
     if (e.tipe === 'validasi') {
       setErrors(e.fieldErrors)
       if (!Object.keys(e.fieldErrors).length) pesanUmum.value = e.message
+    } else if (e.tipe === 'batas') {
+      pesanUmum.value = PESAN.batas
+      mulaiTunggu(e.retryAfter || 60)
     } else {
       pesanUmum.value = e.message
     }
@@ -85,7 +92,13 @@ defineExpose({ resetForm })
 
 <template>
   <form class="flex flex-col gap-5" novalidate @submit="kirim">
-    <Message v-if="pesanUmum" severity="error" :closable="false">{{ pesanUmum }}</Message>
+    <Message v-if="pesanUmum" severity="error" :closable="false">
+      <div>{{ pesanUmum }}</div>
+      <div v-if="tungguDetik > 0" class="mt-0.5 text-body-sm font-normal">
+        Coba lagi dalam <strong class="tnum">{{ durasi(tungguDetik) }}</strong
+        >.
+      </div>
+    </Message>
 
     <FormField id="password_lama" label="Password saat ini" :error="errors.password_lama">
       <Password
@@ -141,6 +154,7 @@ defineExpose({ resetForm })
       :label="labelKirim"
       icon="pi pi-lock"
       :loading="isSubmitting"
+      :disabled="tungguDetik > 0"
       class="w-full sm:w-auto sm:self-start"
     />
   </form>

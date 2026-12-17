@@ -118,6 +118,14 @@ export function jam(nilai) {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+/** Lama tunggu: `45 detik`, `2 menit`, `59 menit 30 detik`. */
+export function durasi(detik) {
+  const total = Math.max(0, Math.ceil(Number(detik) || 0))
+  const menit = Math.floor(total / 60)
+  const sisa = total % 60
+  return [menit && `${menit} menit`, (sisa || !menit) && `${sisa} detik`].filter(Boolean).join(' ')
+}
+
 /** Date → "YYYY-MM-DD" (zona waktu lokal). */
 export function keISODate(d) {
   const t = keTanggal(d)

@@ -10,7 +10,9 @@ import Button from 'primevue/button'
 import Message from 'primevue/message'
 import FormField from '@/core/ui/forms/FormField.vue'
 import { useAuthStore } from '@/core/stores/auth'
-import { normalisasiHp, POLA_HP } from '@/core/utils/format'
+import { useHitungMundur } from '@/core/composables/useHitungMundur'
+import { PESAN } from '@/core/http/errors'
+import { durasi, normalisasiHp, POLA_HP } from '@/core/utils/format'
 
 const terlihat = defineModel('visible', { type: Boolean, default: false })
 const emit = defineEmits(['berhasil'])
@@ -57,6 +59,7 @@ const [noHp] = defineField('no_hp')
 const [noHpUlang] = defineField('no_hp_confirmation')
 
 const pesanUmum = ref('')
+const { sisa: tungguDetik, mulai: mulaiTunggu } = useHitungMundur(() => (pesanUmum.value = ''))
 
 const kirim = handleSubmit(async (v) => {
   pesanUmum.value = ''
@@ -69,6 +72,9 @@ const kirim = handleSubmit(async (v) => {
     if (e.tipe === 'validasi') {
       setErrors(e.fieldErrors)
       if (!Object.keys(e.fieldErrors).length) pesanUmum.value = e.message
+    } else if (e.tipe === 'batas') {
+      pesanUmum.value = PESAN.batas
+      mulaiTunggu(e.retryAfter || 60)
     } else {
       pesanUmum.value = e.message
     }
@@ -77,7 +83,8 @@ const kirim = handleSubmit(async (v) => {
 
 function tutup() {
   resetForm()
-  pesanUmum.value = ''
+  // Menutup dialog tidak menghapus masa tunggu.
+  if (!tungguDetik.value) pesanUmum.value = ''
 }
 </script>
 
@@ -96,7 +103,13 @@ function tutup() {
         <strong class="tnum text-ink">{{ auth.user?.no_hp || '-' }}</strong
         >. Setelah diganti, gunakan No. HP baru untuk masuk berikutnya.
       </p>
-      <Message v-if="pesanUmum" severity="error" :closable="false">{{ pesanUmum }}</Message>
+      <Message v-if="pesanUmum" severity="error" :closable="false">
+        <div>{{ pesanUmum }}</div>
+        <div v-if="tungguDetik > 0" class="mt-0.5 text-body-sm font-normal">
+          Coba lagi dalam <strong class="tnum">{{ durasi(tungguDetik) }}</strong
+          >.
+        </div>
+      </Message>
       <FormField id="hp_baru" label="No. HP baru" :error="errors.no_hp">
         <InputText
           id="hp_baru"
@@ -142,6 +155,7 @@ function tutup() {
         label="Simpan No. HP"
         icon="pi pi-check"
         :loading="isSubmitting"
+        :disabled="tungguDetik > 0"
       />
     </template>
   </Dialog>

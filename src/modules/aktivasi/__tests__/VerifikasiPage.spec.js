@@ -107,4 +107,16 @@ describe('VerifikasiPage: kode aktivasi', () => {
     expect(tersimpan).toContain('0090025039')
     expect(tersimpan).not.toMatch(/ABCD-?2345|kode_aktivasi/i)
   })
+
+  it('429: tunggu lama tampil dalam menit, dan tidak berlaku untuk identitas lain', async () => {
+    cekAktivasi.mockRejectedValueOnce({ tipe: 'batas', retryAfter: 300 })
+    const w = await kirim({ kode: 'abcd2345' })
+    expect(w.get('[data-testid="galat-verifikasi"]').text()).toContain('Coba lagi dalam 5 menit.')
+    expect(w.get('button[type="submit"]').element.disabled).toBe(true)
+
+    await w.get('#identitas').setValue('0090025040')
+    await tunggu()
+    expect(w.find('[data-testid="galat-verifikasi"]').exists()).toBe(false)
+    expect(w.get('button[type="submit"]').element.disabled).toBe(false)
+  })
 })

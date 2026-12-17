@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { keSen, normalisasiHp, rupiah, samarkanRekening, tanggal, terbilang } from '../format'
+import {
+  durasi,
+  keSen,
+  normalisasiHp,
+  rupiah,
+  samarkanRekening,
+  tanggal,
+  terbilang,
+} from '../format'
 
 describe('keSen', () => {
   it('membaca string desimal & integer tanpa galat float', () => {
@@ -71,4 +79,14 @@ describe('normalisasiHp', () => {
     ['6281234567890', '081234567890'],
     ['', ''],
   ])('%s → %s', (masuk, keluar) => expect(normalisasiHp(masuk)).toBe(keluar))
+})
+
+describe('durasi', () => {
+  it.each([
+    [45, '45 detik'],
+    [60, '1 menit'],
+    [3570, '59 menit 30 detik'],
+    [3600, '60 menit'],
+    [0, '0 detik'],
+  ])('%i detik → %s', (detik, teks) => expect(durasi(detik)).toBe(teks))
 })

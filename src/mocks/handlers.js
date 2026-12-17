@@ -281,15 +281,19 @@ const ambilProfil = (b) => Object.fromEntries(FIELD_PROFIL.map((k) => [k, b[k] ?
 const BATAS_GAGAL = 5
 const JENDELA_MS = 60_000
 
+const PESAN_KONFIRMASI = 'Terlalu banyak percobaan password.'
+/** Salah password saat ini (ganti password & No. HP dihitung bersama): 20 kali per 60 menit. */
+const BATAS_KONFIRMASI = { maks: 20, jendela: 60 * 60_000 }
+
 /**
- * Batas 5 gagal per menit per kunci.
+ * Batas gagal per kunci, bawaan 5 per menit.
  * Mengembalikan { gagal: Response 429 } atau { catatGagal() → sisa_percobaan, berhasil() }.
  */
-function cekBatas(db, kunci, pesan) {
+function cekBatas(db, kunci, pesan, { maks = BATAS_GAGAL, jendela = JENDELA_MS } = {}) {
   const sekarang = Date.now()
-  const daftar = (db.gagal[kunci] || []).filter((t) => sekarang - t < JENDELA_MS)
-  if (daftar.length >= BATAS_GAGAL) {
-    const tunggu = Math.ceil((JENDELA_MS - (sekarang - daftar[0])) / 1000)
+  const daftar = (db.gagal[kunci] || []).filter((t) => sekarang - t < jendela)
+  if (daftar.length >= maks) {
+    const tunggu = Math.ceil((jendela - (sekarang - daftar[0])) / 1000)
     return {
       gagal: json({ message: pesan, retry_after: tunggu }, 429, { 'Retry-After': String(tunggu) }),
     }
@@ -299,7 +303,7 @@ function cekBatas(db, kunci, pesan) {
       daftar.push(sekarang)
       db.gagal[kunci] = daftar
       simpanDb(db)
-      return Math.max(0, BATAS_GAGAL - daftar.length)
+      return Math.max(0, maks - daftar.length)
     },
     berhasil() {
       delete db.gagal[kunci]
@@ -468,9 +472,14 @@ export const handlers = [
     const c = cekSesi()
     if (c.gagal) return c.gagal
     const body = (await request.json().catch(() => ({}))) || {}
+    const r = cekBatas(c.db, `konfirmasi:${c.nis}`, PESAN_KONFIRMASI, BATAS_KONFIRMASI)
+    if (r.gagal) return r.gagal
     if (body.password_lama !== c.st.password) {
+      r.catatGagal()
       return validasi({ password_lama: ['Password saat ini salah.'] })
     }
+    r.berhasil()
+    simpanDb(c.db)
     const salah = aturanPasswordServer(body.password, {
       lama: body.password_lama,
       terlarang: identitasTerlarang(c.akun, c.st.no_hp),
@@ -489,7 +498,14 @@ export const handlers = [
     const c = cekSesi()
     if (c.gagal) return c.gagal
     const b = (await request.json().catch(() => ({}))) || {}
-    if (b.password !== c.st.password) return validasi({ password: ['Password saat ini salah.'] })
+    const r = cekBatas(c.db, `konfirmasi:${c.nis}`, PESAN_KONFIRMASI, BATAS_KONFIRMASI)
+    if (r.gagal) return r.gagal
+    if (b.password !== c.st.password) {
+      r.catatGagal()
+      return validasi({ password: ['Password saat ini salah.'] })
+    }
+    r.berhasil()
+    simpanDb(c.db)
     const hp = normalisasiHp(b.no_hp)
     if (!POLA_HP.test(hp)) return validasi({ no_hp: ['Format No. HP tidak valid.'] })
     if (hp === c.st.no_hp) return validasi({ no_hp: ['No. HP baru sama dengan No. HP sekarang.'] })
