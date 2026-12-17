@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
@@ -11,6 +11,7 @@ import { pesanBatas } from '@/core/http/errors'
 import { useHitungMundur } from '@/core/composables/useHitungMundur'
 import { schemaVerifikasi } from '../schema'
 import { cekAktivasi } from '../api'
+import { rapikanInputKode } from '../kode'
 import { useAktivasiStore } from '../store'
 
 const router = useRouter()
@@ -18,12 +19,16 @@ const store = useAktivasiStore()
 
 const labelJenis = { siswa: 'Siswa', guru: 'Guru', karyawan: 'Karyawan', lembaga: 'Lembaga' }
 
-const { defineField, handleSubmit, errors, isSubmitting } = useForm({
+const { defineField, handleSubmit, errors, isSubmitting, setFieldError, validateField } = useForm({
   validationSchema: toTypedSchema(schemaVerifikasi),
-  initialValues: { identitas: '', no_rekening: '' },
+  initialValues: { identitas: '', no_rekening: '', kode_aktivasi: '' },
 })
 const [identitas, identitasAttrs] = defineField('identitas')
 const [noRekening, noRekeningAttrs] = defineField('no_rekening')
+// Kode hanya hidup di memori form: tidak ikut disimpan di store, sessionStorage, atau URL.
+// Diperiksa saat kolom ditinggalkan, bukan di setiap ketikan.
+const [kode] = defineField('kode_aktivasi', { validateOnModelUpdate: false })
+watch(kode, () => setFieldError('kode_aktivasi', undefined))
 
 const galat = ref(store.pesan)
 const sisaPercobaan = ref(null)
@@ -44,7 +49,12 @@ const cek = handleSubmit(async (v) => {
     if (e.tipe === 'konflik') {
       sudahAktivasi.value = e.message
     } else if (e.tipe === 'validasi') {
-      galat.value = e.fieldErrors?.identitas || e.fieldErrors?.no_rekening || e.message
+      const { identitas, no_rekening, kode_aktivasi } = e.fieldErrors || {}
+      galat.value = identitas || no_rekening || (kode_aktivasi ? '' : e.message)
+      if (kode_aktivasi) {
+        setFieldError('kode_aktivasi', kode_aktivasi)
+        nextTick(() => document.getElementById('kode_aktivasi')?.focus())
+      }
       sisaPercobaan.value = e.data?.sisa_percobaan ?? null
     } else if (e.tipe === 'batas') {
       galat.value = pesanBatas(e.retryAfter)
@@ -168,6 +178,29 @@ function bukanSaya() {
             maxlength="50"
             :invalid="!!errors.no_rekening"
             fluid
+          />
+        </FormField>
+        <!-- Dirapikan di fase capture, sebelum InputText membaca nilainya -->
+        <FormField
+          id="kode_aktivasi"
+          label="Kode aktivasi"
+          :error="errors.kode_aktivasi"
+          hint="8 huruf/angka dari teller Bank Mini. Bila tidak menerima kode, lanjutkan tanpa mengisinya."
+          @input.capture="rapikanInputKode($event.target)"
+        >
+          <InputText
+            id="kode_aktivasi"
+            v-model="kode"
+            autocomplete="off"
+            autocapitalize="characters"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="XXXX-XXXX"
+            maxlength="50"
+            :invalid="!!errors.kode_aktivasi"
+            :aria-describedby="errors.kode_aktivasi ? 'kode_aktivasi-error' : 'kode_aktivasi-hint'"
+            fluid
+            @blur="kode && validateField('kode_aktivasi')"
           />
         </FormField>
         <Button

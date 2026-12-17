@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { normalisasiHp, POLA_HP } from '@/core/utils/format'
 import { galatPassword } from '@/core/utils/password'
+import { normalisasiKode, PANJANG_KODE, POLA_ALFABET_KODE } from './kode'
 
 const wajib = (label) =>
   z
@@ -16,12 +17,28 @@ const pilihan = (nilai, pesan) =>
     .nullable()
     .refine((v) => v != null, pesan)
 
-/** Langkah 1: NISN / No. nasabah + nomor rekening. */
+/** Boleh kosong: wajib atau tidaknya ditentukan server (`errors.kode_aktivasi`). */
+const kodeAktivasi = z
+  .string()
+  .optional()
+  .superRefine((v, ctx) => {
+    const kode = normalisasiKode(v)
+    if (!kode) return
+    const tambah = (message) => ctx.addIssue({ code: z.ZodIssueCode.custom, message })
+    if (!POLA_ALFABET_KODE.test(kode)) {
+      tambah('Kode hanya berisi huruf dan angka, tanpa I, L, O, 0, dan 1. Periksa kembali.')
+    } else if (kode.length !== PANJANG_KODE) {
+      tambah(`Kode aktivasi terdiri dari ${PANJANG_KODE} huruf/angka`)
+    }
+  })
+
+/** Langkah 1: NISN / No. nasabah + nomor rekening + kode aktivasi dari teller. */
 export const schemaVerifikasi = z.object({
   identitas: wajib('NISN / No. nasabah').max(50, 'Maksimal 50 karakter'),
   no_rekening: wajib('Nomor rekening')
     .max(50, 'Maksimal 50 karakter')
     .regex(/^[\d\s.-]*$/, 'Nomor rekening hanya berisi angka'),
+  kode_aktivasi: kodeAktivasi,
 })
 
 /**

@@ -187,11 +187,13 @@ const masuk = handleSubmit(async (v) => {
         <div class="text-body-md text-ink">
           <p class="mb-2">
             Silakan datang ke <strong>teller Bank Mini SMKN 2 Semarang</strong> pada jam sekolah
-            dengan membawa kartu pelajar / identitas, lalu minta <strong>reset akun IB</strong>.
+            dengan membawa kartu pelajar / identitas, lalu minta <strong>reset akun IB</strong>
+            beserta kode aktivasi baru.
           </p>
           <p class="text-muted">
-            Setelah direset, lakukan aktivasi ulang untuk membuat No. HP dan password baru. Petugas
-            tidak akan pernah menanyakan password Anda.
+            Setelah direset, lakukan aktivasi ulang untuk membuat No. HP dan password baru. Kode
+            dari teller mungkin diminta saat aktivasi. Petugas tidak akan pernah menanyakan password
+            Anda.
           </p>
         </div>
       </div>
