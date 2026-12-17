@@ -56,7 +56,7 @@ Dipakai saat `VITE_USE_MOCK=true`. Setiap nasabah punya 3 rekening (Tabungan Reg
 | Nasabah | Login (No. HP / password) | Aktivasi (identitas + rekening) | Kode aktivasi |
 | --- | --- | --- | --- |
 | Andi Pratama (siswa) | belum aktivasi | NISN `0090025039` + rekening `1100125039` | `ABCD-2345` |
-| Dewi Kartika (guru) | belum aktivasi | No. nasabah `NSB-000004` (atau `4`) + rekening `1100419004` | `WXYZ-6789` |
+| Dewi Kartika (guru) | belum aktivasi | No. nasabah `NSB-000004` (atau `000004`) + rekening `1100419004` | `WXYZ-6789` |
 | Siti Nurhaliza (siswa) | `081234567891` / `Provita2026` | sudah aktivasi (409) | – |
 | Rizky Ramadhan (siswa) | `081234567890` / `Provita2026` | sudah aktivasi (409) | – |
 

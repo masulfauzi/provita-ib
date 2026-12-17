@@ -322,14 +322,14 @@ export const handlers = [
     const identitas = String(b.identitas || '')
       .trim()
       .toUpperCase()
-    const noRek = String(b.no_rekening || '').replace(/[\s.-]/g, '')
+    const noRek = String(b.no_rekening || '').trim()
     const kodeWajib = skenario() === 'kode-wajib'
     const kode = String(b.kode_aktivasi || '')
       .replace(/[\s-]/g, '')
       .toUpperCase()
     if (!identitas || !noRek || (kodeWajib && !kode)) {
       const errors = {}
-      if (!identitas) errors.identitas = ['NISN/No. nasabah wajib diisi.']
+      if (!identitas) errors.identitas = ['NISN / No. nasabah wajib diisi.']
       if (!noRek) errors.no_rekening = ['Nomor rekening wajib diisi.']
       if (kodeWajib && !kode)
         errors.kode_aktivasi = ['Kode aktivasi wajib diisi. Minta kode ke teller Bank Mini.']
@@ -339,7 +339,7 @@ export const handlers = [
     const r = cekBatas(db, `aktivasi:${identitas}`, 'Terlalu banyak percobaan aktivasi.')
     if (r.gagal) return r.gagal
 
-    const nomor = identitas.startsWith('NSB-') ? identitas : `NSB-${identitas.padStart(6, '0')}`
+    const nomor = identitas.startsWith('NSB-') ? identitas : `NSB-${identitas}`
     const akun = AKUN_CONTOH.find((a) =>
       a.jenis_nasabah === 'siswa' ? a.nisn === identitas : a.nomor === nomor,
     )

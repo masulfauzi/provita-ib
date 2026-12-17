@@ -10,7 +10,12 @@ export async function cekAktivasi({ identitas, no_rekening, kode_aktivasi }) {
   await ensureCsrf()
   const { data } = await http.post(
     '/nasabah/aktivasi/cek',
-    { identitas, no_rekening, ...(kode && { kode_aktivasi: kode }) },
+    // Nomor rekening selalu angka; server tidak membuang spasi/tanda baca di tengahnya.
+    {
+      identitas,
+      no_rekening: no_rekening.replace(/\D/g, ''),
+      ...(kode && { kode_aktivasi: kode }),
+    },
     { skipAuthRedirect: true },
   )
   return data.data

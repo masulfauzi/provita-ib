@@ -30,6 +30,11 @@ describe('mock POST /nasabah/aktivasi/cek', () => {
       expect(body).toEqual(andi)
     })
 
+    it('nomor rekening berspasi / bertanda hubung dikirim sebagai angka saja', async () => {
+      expect(await cekAktivasi({ ...andi, no_rekening: '110 012-5039' })).toHaveProperty('nama')
+      expect(body.no_rekening).toBe('1100125039')
+    })
+
     it('kode diabaikan, pesan lama tidak berubah', async () => {
       expect(await cekAktivasi({ ...andi, kode_aktivasi: 'ZZZZ-9999' })).toHaveProperty('nama')
       const e = await galat({ ...andi, no_rekening: '999' })

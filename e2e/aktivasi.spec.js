@@ -92,7 +92,7 @@ test('guru: No. nasabah tanpa awalan diterima, wali opsional; langkah 2 tanpa ve
   await page.goto('/aktivasi/data')
   await expect(page).toHaveURL(/\/aktivasi$/)
 
-  await verifikasi(page, { identitas: '4', no_rekening: AKUN.guru.no_rekening })
+  await verifikasi(page, { identitas: '000004', no_rekening: AKUN.guru.no_rekening })
   await expect(page.getByTestId('nama-konfirmasi')).toContainText(AKUN.guru.nama)
   await page.getByRole('button', { name: 'Bukan saya' }).click()
   await expect(page.locator('#identitas')).toBeVisible()
