@@ -311,6 +311,9 @@ function cekBatas(db, kunci, pesan, { maks = BATAS_GAGAL, jendela = JENDELA_MS }
   }
 }
 
+const PESAN_LEMBAGA =
+  'Internet Banking dan aplikasi mobile tidak tersedia untuk nasabah lembaga. Hubungi teller Bank Mini.'
+
 /* ---------- handler ---------- */
 
 export const handlers = [
@@ -344,6 +347,10 @@ export const handlers = [
       a.jenis_nasabah === 'siswa' ? a.nisn === identitas : a.nomor === nomor,
     )
     const rekeningCocok = akun && dataRekening(akun).some((rek) => rek.no_rekening === noRek)
+    if (rekeningCocok && akun.jenis_nasabah === 'lembaga') {
+      r.berhasil()
+      return validasi({ identitas: [PESAN_LEMBAGA] })
+    }
     // Akun aktif tidak lagi punya kode: identitas + rekening cukup untuk jawaban 409.
     const kodeCocok = !kodeWajib || (akun && (db.akun[akun.nis] || akun.kode_aktivasi === kode))
     if (!rekeningCocok || !kodeCocok) {

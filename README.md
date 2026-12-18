@@ -57,6 +57,7 @@ Dipakai saat `VITE_USE_MOCK=true`. Setiap nasabah punya 3 rekening (Tabungan Reg
 | --- | --- | --- | --- |
 | Andi Pratama (siswa) | belum aktivasi | NISN `0090025039` + rekening `1100125039` | `ABCD-2345` |
 | Dewi Kartika (guru) | belum aktivasi | No. nasabah `NSB-000004` (atau `000004`) + rekening `1100419004` | `WXYZ-6789` |
+| OSIS SMK Provita (lembaga) | tidak bisa memakai IB | No. nasabah `NSB-000005` + rekening `1100519005` → ditolak (422) | – |
 | Siti Nurhaliza (siswa) | `081234567891` / `Provita2026` | sudah aktivasi (409) | – |
 | Rizky Ramadhan (siswa) | `081234567890` / `Provita2026` | sudah aktivasi (409) | – |
 
@@ -87,7 +88,7 @@ IB_URL=http://localhost:5173
 IB_KODE_AKTIVASI_WAJIB=false   # true = kode dari teller wajib saat aktivasi
 ```
 
-Akun IB dibuat nasabah sendiri lewat aktivasi (NISN untuk siswa, No. nasabah untuk guru/karyawan/lembaga, ditambah salah satu nomor rekening). Dengan `APP_ENV=local`, `IbNasabahSeeder` membuat nasabah contoh: NIS 25039 belum aktivasi (NISN `0090025039` + rekening `25039`), serta akun aktif `081234567891` dan `081234567890` (password `Provita2026`). Seeder melewati NIS yang sudah dipakai nasabah lain. Untuk mengulang aktivasi, pakai tombol **Reset akun IB** di halaman detail nasabah pada panel.
+Akun IB dibuat nasabah sendiri lewat aktivasi (NISN untuk siswa, No. nasabah untuk guru/karyawan, ditambah salah satu nomor rekening; nasabah lembaga tidak bisa memakai IB dan ditolak dengan 422). Dengan `APP_ENV=local`, `IbNasabahSeeder` membuat nasabah contoh: NIS 25039 belum aktivasi (NISN `0090025039` + rekening `25039`), serta akun aktif `081234567891` dan `081234567890` (password `Provita2026`). Seeder melewati NIS yang sudah dipakai nasabah lain. Untuk mengulang aktivasi, pakai tombol **Reset akun IB** di halaman detail nasabah pada panel.
 
 ### Variabel environment
 

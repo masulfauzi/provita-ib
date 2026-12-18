@@ -6,6 +6,8 @@ export const AKUN = {
   belumAktivasi: { identitas: '0090025039', no_rekening: '1100125039', nama: 'Andi Pratama' },
   /** Guru belum aktivasi: No. nasabah NSB-000004 + rekening 1100419004. */
   guru: { identitas: 'NSB-000004', no_rekening: '1100419004', nama: 'Dewi Kartika' },
+  /** Lembaga: tidak bisa memakai IB, aktivasi langkah 1 ditolak (422). */
+  lembaga: { identitas: 'NSB-000005', no_rekening: '1100519005' },
   aktif: { no_hp: '081234567891', password: 'Provita2026' },
   lengkap: { no_hp: '081234567890', password: 'Provita2026' },
 }

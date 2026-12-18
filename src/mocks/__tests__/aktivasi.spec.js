@@ -11,6 +11,9 @@ server.events.on('request:start', async ({ request }) => {
 
 const andi = { identitas: '0090025039', no_rekening: '1100125039' }
 const siti = { identitas: '0090025040', no_rekening: '1100225040' }
+const osis = { identitas: 'NSB-000005', no_rekening: '1100519005' }
+const PESAN_LEMBAGA =
+  'Internet Banking dan aplikasi mobile tidak tersedia untuk nasabah lembaga. Hubungi teller Bank Mini.'
 const galat = (data) => cekAktivasi(data).catch((e) => e)
 
 describe('mock POST /nasabah/aktivasi/cek', () => {
@@ -41,6 +44,30 @@ describe('mock POST /nasabah/aktivasi/cek', () => {
       expect(e.fieldErrors).toEqual({
         identitas: 'NISN/No. nasabah atau nomor rekening tidak cocok.',
       })
+    })
+  })
+
+  describe('nasabah lembaga', () => {
+    it('ditolak 422 di errors.identitas tanpa mengurangi sisa percobaan', async () => {
+      for (const data of [osis, { ...osis, identitas: '000005' }, osis]) {
+        const e = await galat(data)
+        expect(e.tipe).toBe('validasi')
+        expect(e.fieldErrors).toEqual({ identitas: PESAN_LEMBAGA })
+        expect(e.data).not.toHaveProperty('sisa_percobaan')
+      }
+    })
+
+    it('rekening salah tetap dijawab pesan umum', async () => {
+      const e = await galat({ ...osis, no_rekening: '999' })
+      expect(e.fieldErrors).toEqual({
+        identitas: 'NISN/No. nasabah atau nomor rekening tidak cocok.',
+      })
+    })
+
+    it('ditolak juga saat server mewajibkan kode', async () => {
+      sessionStorage.setItem('ib-mock:skenario', 'kode-wajib')
+      const e = await galat({ ...osis, kode_aktivasi: 'ABCD2345' })
+      expect(e.fieldErrors).toEqual({ identitas: PESAN_LEMBAGA })
     })
   })
 

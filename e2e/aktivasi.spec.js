@@ -86,6 +86,13 @@ test('nasabah yang sudah aktivasi → diarahkan ke login (409)', async ({ page }
   await expect(page).toHaveURL(/\/masuk$/)
 })
 
+test('nasabah lembaga ditolak di langkah 1 dengan pesan dari server', async ({ page }) => {
+  await verifikasi(page, AKUN.lembaga)
+  await expect(page.getByText(/tidak tersedia untuk nasabah lembaga/)).toBeVisible()
+  await expect(page.getByTestId('nama-konfirmasi')).toBeHidden()
+  await expect(page).toHaveURL(/\/aktivasi$/)
+})
+
 test('guru: No. nasabah tanpa awalan diterima, wali opsional; langkah 2 tanpa verifikasi ditolak', async ({
   page,
 }) => {

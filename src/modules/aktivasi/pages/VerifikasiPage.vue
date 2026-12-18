@@ -163,7 +163,7 @@ function bukanSaya() {
           id="identitas"
           label="NISN / No. Nasabah"
           :error="errors.identitas"
-          hint="Siswa: NISN. Guru/karyawan/lembaga: No. nasabah dari teller (mis. NSB-000123)."
+          hint="Siswa: NISN. Guru/karyawan: No. nasabah dari teller (mis. NSB-000123)."
         >
           <InputText
             id="identitas"

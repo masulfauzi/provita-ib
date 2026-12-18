@@ -93,6 +93,20 @@ export const AKUN_CONTOH = [
     password: null,
     profil: null,
   },
+  {
+    // Nasabah lembaga tidak bisa memakai IB: aktivasi langkah 1 selalu ditolak (422).
+    id: 5,
+    nis: '19005',
+    nisn: null,
+    nomor: 'NSB-000005',
+    nama: 'OSIS SMK Provita',
+    nama_panggilan: 'OSIS',
+    kelas: null,
+    jenis_nasabah: 'lembaga',
+    no_hp: null,
+    password: null,
+    profil: null,
+  },
 ]
 
 /* ---------- utilitas tanggal & acak ---------- */
